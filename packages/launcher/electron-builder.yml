@@ -1,0 +1,106 @@
+appId: io.github.luckyboy720.antigravity-proxy-launcher
+productName: Antigravity Proxy Launcher
+copyright: Copyright (c) 2026 luckyboy720
+
+directories:
+  output: ../../release
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+
+asar: true
+
+# 本项目不发布到 npm / GitHub Releases，关掉自动更新信息生成，
+# 否则 electron-builder 会因为找不到 publish provider 而报错。
+publish: null
+generateUpdatesFilesForAllChannels: false
+
+# npmRebuild: false 是必须的 —— 本项目是 npm workspaces，
+# electron-builder 默认会在 appDir 里执行 `npm install --production`，
+# 那会把整个 workspace 的 devDependencies（electron / electron-builder 本身）一起剪掉，
+# 导致下一次构建失败。
+# 运行时依赖全是纯 JS（asar / https-proxy-agent / socks-proxy-agent / jsonc-parser），
+# 不需要针对 Electron ABI 重新编译。
+npmRebuild: false
+
+win:
+  # build/icon.ico 由 build/make-icons.ps1 生成
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  # MITM 网关二进制（Go 交叉编译产物）。
+  #
+  # 只打包**当前平台**的那一份：网关必须与包的目标平台一致。
+  # 构建前需要先跑：node packages/gateway/build/build-gateway.mjs
+  extraResources:
+    # 许可与第三方声明随安装包分发（MIT / BSD 合规要求）
+    - from: ../../LICENSE
+      to: LICENSE.txt
+    - from: ../../THIRD_PARTY_NOTICES.md
+      to: THIRD_PARTY_NOTICES.md
+    - from: ../gateway/dist/windows-amd64
+      to: gateway/windows-amd64
+      filter:
+        - '**/*'
+
+nsis:
+  # 安装包与便携版必须用不同文件名，否则后构建的会覆盖先构建的
+  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Antigravity Proxy Launcher
+
+portable:
+  artifactName: ${productName}-Portable-${version}-${arch}.${ext}
+
+linux:
+  # build/icon.png 由 build/make-icons.ps1 生成
+  icon: build/icon.png
+  # 不加这个的话，包名里的 @agl/launcher 会变成二进制文件名 "@agllauncher"
+  executableName: antigravity-proxy-launcher
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    # tar.gz 可以在任意平台构建 —— AppImage 需要创建符号链接，
+    # deb 需要 ruby 的 fpm，两者都只能在 Linux 上完成。
+    - target: tar.gz
+      arch: [x64]
+  category: Utility
+  synopsis: Antigravity 代理启动器
+  # MITM 网关二进制（Go 交叉编译产物），见 win.extraResources 的说明。
+  extraResources:
+    # 许可与第三方声明随安装包分发（MIT / BSD 合规要求）
+    - from: ../../LICENSE
+      to: LICENSE.txt
+    - from: ../../THIRD_PARTY_NOTICES.md
+      to: THIRD_PARTY_NOTICES.md
+    - from: ../gateway/dist/linux-amd64
+      to: gateway/linux-amd64
+      filter:
+        - '**/*'
+
+appImage:
+  artifactName: ${productName}-AppImage-${version}-${arch}.${ext}
+
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libsecret-1-0

@@ -1,0 +1,13 @@
+{
+  "name": "@agl/gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MITM 网关（Go + goproxy），移植自上游 macOS 版的 tools/mitm_proxy",
+  "scripts": {
+    "build": "node build/build-gateway.mjs",
+    "build:all": "node build/build-gateway.mjs --all",
+    "test": "go test ./...",
+    "vet": "go vet ./..."
+  }
+}

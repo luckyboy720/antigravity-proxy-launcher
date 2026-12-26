@@ -1,0 +1,51 @@
+{
+  "name": "antigravity-proxy-launcher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "让 Antigravity / Antigravity IDE 在 Windows 与 Linux 上走自定义代理，并支持 AI 模型 API 跨厂商转译",
+  "license": "MIT",
+  "author": {
+    "name": "luckyboy720",
+    "email": "luckyboy720@users.noreply.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luckyboy720/antigravity-proxy-launcher.git"
+  },
+  "homepage": "https://github.com/luckyboy720/antigravity-proxy-launcher#readme",
+  "bugs": {
+    "url": "https://github.com/luckyboy720/antigravity-proxy-launcher/issues"
+  },
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/launcher",
+    "packages/gateway"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @agl/launcher",
+    "build": "npm run build --workspace @agl/launcher",
+    "build:gateway": "npm run build --workspace @agl/gateway",
+    "build:gateway:win": "node packages/gateway/build/build-gateway.mjs --os windows",
+    "build:gateway:linux": "node packages/gateway/build/build-gateway.mjs --os linux",
+    "test": "node --test \"packages/shared/test/*.test.ts\"",
+    "test:go": "npm run test --workspace @agl/gateway",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/launcher/tsconfig.json --noEmit",
+    "dist": "npm run build:gateway && npm run build && npm run dist --workspace @agl/launcher",
+    "dist:win": "npm run build:gateway:win && npm run build && npm run dist:win --workspace @agl/launcher",
+    "dist:linux": "npm run build:gateway:linux && npm run build && npm run dist:linux --workspace @agl/launcher",
+    "dist:linux-full": "npm run build:gateway:linux && npm run build && npm run dist:linux-full --workspace @agl/launcher",
+    "verify": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true,
+    "electron@33.4.11": true
+  }
+}

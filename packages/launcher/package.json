@@ -1,0 +1,43 @@
+{
+  "name": "@agl/launcher",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Antigravity 代理启动器 —— 让 Antigravity 的语言服务器走本地代理",
+  "author": {
+    "name": "luckyboy720",
+    "email": "luckyboy720@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luckyboy720/antigravity-proxy-launcher.git"
+  },
+  "homepage": "https://github.com/luckyboy720/antigravity-proxy-launcher#readme",
+  "bugs": {
+    "url": "https://github.com/luckyboy720/antigravity-proxy-launcher/issues"
+  },
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File build/make-icons.ps1",
+    "dist": "npm run build && electron-builder --win --linux tar.gz",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux tar.gz",
+    "dist:linux-full": "bash build/build-linux.sh"
+  },
+  "dependencies": {
+    "asar": "^3.2.0",
+    "https-proxy-agent": "^7.0.6",
+    "jsonc-parser": "^3.3.1",
+    "socks-proxy-agent": "^8.0.4"
+  },
+  "devDependencies": {
+    "@agl/shared": "*",
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0"
+  }
+}

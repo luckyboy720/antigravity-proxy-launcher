@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // launcher 的产物是 CommonJS（package.json 里 type=commonjs），
+    // 这样 main/preload 能用 __dirname，preload 在 sandbox 下也能加载。
+    // 但源码仍然用 ESM 语法书写，所以这里用 Bundler 解析而不是 NodeNext。
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noEmit": true,
+    "paths": {
+      "@agl/shared": ["../shared/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "electron.vite.config.ts"],
+  "exclude": ["node_modules", "out"]
+}

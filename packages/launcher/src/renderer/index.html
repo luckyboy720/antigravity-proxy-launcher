@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Antigravity Proxy Launcher</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark">AG</span>
+        <div>
+          <h1>Antigravity Proxy Launcher</h1>
+          <p class="brand-sub">让 Antigravity 在 Windows / Linux 上走你的代理</p>
+        </div>
+      </div>
+      <div class="header-status" id="header-status">未检测</div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-tab="status" role="tab">运行状态</button>
+      <button class="tab" data-tab="proxy" role="tab">代理设置</button>
+      <button class="tab" data-tab="routing" role="tab">模型路由</button>
+      <button class="tab" data-tab="logs" role="tab">日志</button>
+      <button class="tab" data-tab="diagnostics" role="tab">系统诊断</button>
+    </nav>
+
+    <main>
+      <!-- 运行状态 -->
+      <section class="panel is-active" id="panel-status" role="tabpanel">
+        <div class="toolbar">
+          <button id="btn-refresh-status" class="btn">刷新</button>
+          <button id="btn-selftest" class="btn btn-primary">网络自检</button>
+        </div>
+        <div id="targets" class="target-grid"></div>
+        <div class="panel-block">
+          <h2>日志健康度</h2>
+          <div id="log-health" class="kv-list"></div>
+        </div>
+      </section>
+
+      <!-- 代理设置 -->
+      <section class="panel" id="panel-proxy" role="tabpanel">
+        <div class="form-grid">
+          <label class="field">
+            <span>代理地址</span>
+            <input id="cfg-host" type="text" spellcheck="false" placeholder="127.0.0.1" />
+          </label>
+          <label class="field">
+            <span>端口</span>
+            <input id="cfg-port" type="number" min="1" max="65535" placeholder="7890" />
+          </label>
+          <label class="field">
+            <span>协议</span>
+            <select id="cfg-type">
+              <option value="mixed">mixed（混合端口）</option>
+              <option value="http">http</option>
+              <option value="socks5">socks5</option>
+            </select>
+          </label>
+          <label class="field field-wide">
+            <span>额外 NO_PROXY（回环地址会自动补上）</span>
+            <input id="cfg-no-proxy" type="text" spellcheck="false" placeholder="example.com,10.0.0.0/8" />
+          </label>
+          <label class="field field-wide">
+            <span>Antigravity 认证模式</span>
+            <select id="cfg-auth-mode">
+              <option value="google">个人 Google 账号（可登录、可用 Pro 计划）</option>
+              <option value="gateway">企业网关（Enterprise Gateway）</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="switch-list">
+          <label class="switch">
+            <input id="cfg-chromium" type="checkbox" />
+            <span>注入 Chromium 代理开关（--proxy-server）</span>
+          </label>
+          <label class="switch">
+            <input id="cfg-no-updater" type="checkbox" />
+            <span>设置 ELECTRON_NO_UPDATER（避免更新器重启丢环境变量）</span>
+          </label>
+          <label class="switch">
+            <input id="cfg-ide-settings" type="checkbox" />
+            <span>把 http.proxy 写入 Antigravity IDE 的 settings.json</span>
+          </label>
+          <label class="switch">
+            <input id="cfg-env-mode" type="checkbox" />
+            <span>用户级环境变量模式（影响全局，默认关闭）</span>
+          </label>
+        </div>
+
+        <div class="toolbar">
+          <button id="btn-save-proxy" class="btn btn-primary">保存</button>
+          <button id="btn-selftest-2" class="btn">检测连通性</button>
+        </div>
+        <div id="selftest-result" class="result-box"></div>
+      </section>
+
+      <!-- 模型路由 -->
+      <section class="panel" id="panel-routing" role="tabpanel">
+        <div class="switch-list">
+          <label class="switch">
+            <input id="cfg-mitm-enabled" type="checkbox" />
+            <span>启用 MITM 网关（流量经本地网关转发，开启后需先装 CA 证书）</span>
+          </label>
+          <label class="switch">
+            <input id="cfg-mitm-routing" type="checkbox" />
+            <span>启用模型路由（把请求改写后转发给第三方 provider）</span>
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>网关监听地址</span>
+            <input id="cfg-mitm-host" type="text" spellcheck="false" placeholder="127.0.0.1" />
+          </label>
+          <label class="field">
+            <span>网关端口</span>
+            <input id="cfg-mitm-port" type="number" min="1" max="65535" placeholder="18081" />
+          </label>
+        </div>
+
+        <div class="panel-block">
+          <h2>网关状态</h2>
+          <div id="gateway-status" class="kv-list"></div>
+          <div class="target-actions">
+            <button id="btn-gateway-start" class="btn">启动网关</button>
+            <button id="btn-gateway-stop" class="btn">停止网关</button>
+            <button id="btn-gateway-refresh" class="btn">刷新状态</button>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <h2>CA 证书信任</h2>
+          <div id="ca-status" class="kv-list"></div>
+          <div class="target-actions">
+            <button id="btn-ca-install" class="btn btn-primary">安装 CA 证书</button>
+            <button id="btn-ca-uninstall" class="btn btn-danger">卸载 CA 证书</button>
+          </div>
+          <p class="hint">
+            MITM 网关用自己的 CA 给上游域名签发证书，不装的话 Antigravity 会报
+            <code>ERR_CERT_AUTHORITY_INVALID</code>。Windows 装进当前用户的根证书库（免管理员）；
+            Linux 装进 Chromium 的 NSS 数据库，并给 Go 语言服务器注入合并根证书包。
+          </p>
+        </div>
+
+        <div class="panel-block">
+          <h2>服务商（provider）</h2>
+          <div id="provider-list" class="route-list"></div>
+          <div class="target-actions">
+            <button id="btn-provider-add" class="btn">添加服务商</button>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <h2>路由规则</h2>
+          <div id="rule-list" class="route-list"></div>
+          <div class="target-actions">
+            <button id="btn-rule-add" class="btn">添加规则</button>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <h2>关键词路由（LLMRouter）</h2>
+          <div class="switch-list">
+            <label class="switch">
+              <input id="cfg-llm-router-enabled" type="checkbox" />
+              <span>启用关键词路由</span>
+            </label>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>默认目标服务商</span>
+              <input id="cfg-llm-router-provider" type="text" spellcheck="false" placeholder="（无）" />
+            </label>
+            <label class="field">
+              <span>默认目标模型</span>
+              <input id="cfg-llm-router-model" type="text" spellcheck="false" placeholder="（无）" />
+            </label>
+          </div>
+          <div id="llm-rule-list" class="route-list"></div>
+          <div class="target-actions">
+            <button id="btn-llm-rule-add" class="btn">添加关键词规则</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="btn-save-routing" class="btn btn-primary">保存路由配置</button>
+        </div>
+        <div id="routing-result" class="result-box"></div>
+      </section>
+
+      <!-- 日志 -->
+      <section class="panel" id="panel-logs" role="tabpanel">
+        <div class="form-grid">
+          <label class="field">
+            <span>来源</span>
+            <select id="log-source"></select>
+          </label>
+          <label class="field">
+            <span>关键字过滤</span>
+            <input id="log-filter" type="text" spellcheck="false" placeholder="例如 timeout" />
+          </label>
+          <label class="switch">
+            <input id="log-failures-only" type="checkbox" />
+            <span>只看失败行</span>
+          </label>
+        </div>
+        <div class="toolbar">
+          <button id="btn-read-log" class="btn btn-primary">读取</button>
+          <button id="btn-open-log-dir" class="btn">打开日志目录</button>
+        </div>
+        <pre id="log-output" class="log-output"></pre>
+      </section>
+
+      <!-- 系统诊断 -->
+      <section class="panel" id="panel-diagnostics" role="tabpanel">
+        <div class="toolbar">
+          <button id="btn-collect" class="btn btn-primary">收集诊断信息</button>
+          <button id="btn-copy-diag" class="btn">复制</button>
+          <button id="btn-open-config-dir" class="btn">打开配置目录</button>
+        </div>
+        <pre id="diag-output" class="log-output"></pre>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="footer-hint">提示：Antigravity 的 Go 语言服务器不读系统代理 —— 环境变量注入让 gRPC 通道走代理，Google 登录的换 token 步骤则由启动器写入配置文件 gateway.proxy。</span>
+    </footer>
+
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>
