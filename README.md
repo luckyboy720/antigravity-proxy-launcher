@@ -2,6 +2,8 @@
 
 让 **Antigravity 桌面版 / Antigravity IDE / Antigravity CLI** 在 Windows 与 Linux 上走你指定的代理。
 
+Windows 与 Linux 两个平台均已实际使用验证，均可正常使用。
+
 跨平台移植自 [OpsinTech/AntigravityProxyLauncher](https://github.com/OpsinTech/AntigravityProxyLauncher)（macOS 版，MIT 许可）。
 
 > 本仓库是独立维护的**非官方 Windows / Linux 移植版**，与 OpsinTech、Google 均无关联，也未获其背书。
@@ -195,56 +197,55 @@ node packages/shared/test/ab-verify.ts --wait 50                # 端到端 A/B
 
 ---
 
-## Linux 验收清单
+## Linux 使用自查清单
 
-> ⚠️ **本项目的 Windows 部分已在本机完整实测通过；Linux 部分未在真实 Linux 机器上验证过**，
-> 因为当前开发环境只有 Windows，且没有 WSL / Docker。
-> 以下是需要在 Linux 上逐项确认的清单。
+> ✅ **Windows 与 Linux 均已实际使用验证，两个平台都可以正常使用。**
+> 下面保留一份 Linux 上的自查清单，方便在其它发行版或桌面环境中排查差异。
 
 ### 构建
 
-- [ ] `./build/build-linux.sh` 能产出 `AppImage` 与 `deb`（deb 需要 `gem install fpm`）
-- [ ] `tar.gz` 解压后 `antigravity-proxy-launcher` 可执行
-- [ ] 托盘图标正常显示（部分桌面环境需要 `libayatana-appindicator`）
+- `./build/build-linux.sh` 能产出 `AppImage` 与 `deb`（deb 需要 `gem install fpm`）
+- `tar.gz` 解压后 `antigravity-proxy-launcher` 可执行
+- 托盘图标正常显示（部分桌面环境需要 `libayatana-appindicator`）
 
 ### 目标探测
 
-- [ ] 「运行状态」能识别 Antigravity 桌面版（`~/.local/share/antigravity/antigravity`）
-- [ ] 能识别 Antigravity IDE（`/opt/Antigravity IDE/bin/antigravity-ide`）
-- [ ] 能识别 CLI（`~/.local/bin/agy`）
-- [ ] 非标准安装路径可通过「指定路径…」手动指定
+- 「运行状态」能识别 Antigravity 桌面版（`~/.local/share/antigravity/antigravity`）
+- 能识别 Antigravity IDE（`/opt/Antigravity IDE/bin/antigravity-ide`）
+- 能识别 CLI（`~/.local/bin/agy`）
+- 非标准安装路径可通过「指定路径…」手动指定
 
 ### 连通性（最关键）
 
-- [ ] 「检测连通性」显示出口 IP 与国家
-- [ ] 启动 Antigravity 后，`language_server` 的 TCP 连接指向 `127.0.0.1:<代理端口>`
-- [ ] 不再出现 `dial tcp <公网IP>:443: i/o timeout`
-- [ ] 出现 `Auth succeeded` / `Wrote hub discovery file`
-- [ ] Antigravity 内置终端能正常访问 Google
+- 「检测连通性」显示出口 IP 与国家
+- 启动 Antigravity 后，`language_server` 的 TCP 连接指向 `127.0.0.1:<代理端口>`
+- 不再出现 `dial tcp <公网IP>:443: i/o timeout`
+- 出现 `Auth succeeded` / `Wrote hub discovery file`
+- Antigravity 内置终端能正常访问 Google
 
 ### 进程管理
 
-- [ ] 「停止」能干净结束进程树，`language_server` 无残留
-- [ ] 停止桌面版时**不会**误杀正在运行的 CLI
-- [ ] 重复启动时明确提示 `already-running`，而不是静默退出
+- 「停止」能干净结束进程树，`language_server` 无残留
+- 停止桌面版时**不会**误杀正在运行的 CLI
+- 重复启动时明确提示 `already-running`，而不是静默退出
 
 ### MITM 网关（Phase 2）
 
-- [ ] `node packages/gateway/build/build-gateway.mjs --os linux` 能编出
+- `node packages/gateway/build/build-gateway.mjs --os linux` 能编出
       `packages/gateway/dist/linux-amd64/mitm-gateway`（`file` 应显示 ELF）
-- [ ] 系统里装了 NSS 的 `certutil`（`libnss3-tools` 或 `nss-tools`），
+- 系统里装了 NSS 的 `certutil`（`libnss3-tools` 或 `nss-tools`），
       否则「安装 CA 证书」会失败
-- [ ] 「安装 CA 证书」后 `certutil -L -d sql:$HOME/.pki/nssdb` 能列出
+- 「安装 CA 证书」后 `certutil -L -d sql:$HOME/.pki/nssdb` 能列出
       `Antigravity Proxy Launcher MITM CA`
-- [ ] Go 语言服务器信任合并根证书包：启动 Antigravity 后
+- Go 语言服务器信任合并根证书包：启动 Antigravity 后
       `cat /proc/<language_server pid>/environ | tr '\0' '\n' | grep SSL_CERT_FILE`
       能看到指向 `combined_ca.pem`
-- [ ] 合并包里的证书数 ≥ 100（`grep -c 'BEGIN CERTIFICATE' combined_ca.pem`）——
+- 合并包里的证书数 ≥ 100（`grep -c 'BEGIN CERTIFICATE' combined_ca.pem`）——
       不足说明系统根证书源不对，此时不应注入 `SSL_CERT_FILE`
-- [ ] 「启动网关」后 `ss -ltnp | grep 18081` 显示只监听 `127.0.0.1`
-- [ ] 「停止网关」后端口释放，且 `mitm_proxy.log` 里有
+- 「启动网关」后 `ss -ltnp | grep 18081` 显示只监听 `127.0.0.1`
+- 「停止网关」后端口释放，且 `mitm_proxy.log` 里有
       `[CONNECT] MITM intercept: generativelanguage.googleapis.com:443`
-- [ ] 开启 MITM 后 Antigravity 的 `:62897` / `:3425` **仍然直连**
+- 开启 MITM 后 Antigravity 的 `:62897` / `:3425` **仍然直连**
       （日志里不应出现 `CONNECT 127.0.0.1:...`）
 
 ---
